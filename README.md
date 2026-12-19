@@ -8,18 +8,27 @@ Gunakan Node.js 22.12 atau yang lebih baru dan npm. Jalankan `npm ci` lalu `npm 
 
 ## Mencoba
 
-- Halaman utama menampilkan posisi akhir splash dengan tombol **Mulai**. Gunakan **Putar intro** atau **Ulang dari awal**, lalu ketuk layar, untuk memutar animasi splash. Splash berupa layer hidup (bukan gambar) dengan 14 transisi yang durasi, jeda, dan easing-nya diambil dari interaksi Smart Animate di Figma. Tautan `/#A1.01` langsung menuju frame pertama.
+- Buka halaman utama lalu ketuk layar hijau atau tombol **Putar** di HP. Sesuai pemicu di Figma, satu ketukan memulai 14 transisi dari A1.01 ke A1.15. Ketuk **Mulai** untuk masuk ke A2. Tautan [langsung ke tombol Mulai](https://mrmontir-demo.netlify.app/#A1.15) melewati animasi.
+- **Putar intro** memutar ulang animasi. **Ulang dari awal** mengembalikan demo ke A1.01. Jika perangkat meminta pengurangan gerak, ketukan di A1.01 langsung menuju A1.15.
 - Pilih peran di bagian atas untuk membuka beranda pemilik motor atau papan antrean bengkel. Di HP, ketuk ikon menu di kiri bawah untuk memilih skenario. Ketuk nama layar di tengah bilah bawah untuk melihat langkah demo.
-- Di **Semua layar**, pilih salah satu dari sembilan alur atau buka ikon peta di samping judul untuk membaca diagram asli. Cari nama layar atau kode seperti B1, F3, D3c, dan S1.2. Tautan langsung menggunakan kode sesudah tanda pagar.
+- Di **Semua layar**, pilih salah satu dari 11 alur utama atau 6 alur fitur atau buka ikon peta di samping judul untuk membaca diagram asli. Cari nama layar atau kode seperti B1, F3, D3c, dan D1f. Tautan langsung menggunakan kode sesudah tanda pagar.
 - Tekan H untuk menandai area interaktif, D untuk daftar layar, R untuk mengulang, F untuk fokus, panah kiri untuk kembali, dan Esc untuk menutup panel.
 
 ## Cakupan dan batasan
 
-Ekspor 19 Desember 2026 mencakup 253 frame termasuk tahap animasi, kondisi khusus, dan layar arsip yang dirujuk, 90 aset varian dan sembilan diagram. Perubahan di Figma setelah ekspor perlu diambil secara terpisah.
+Versi 19 Desember 2026 memuat 249 frame aktif dari tab Hi-Fi Pemilik Motor dan Hi-Fi Pemilik Bengkel, termasuk 15 tahap animasi. Ada 1.441 area interaktif dan pemicu waktu, 90 varian komponen, serta 17 diagram. Perubahan berikutnya di Figma perlu disinkronkan kembali.
 
-Tampilan menggunakan aset yang diekspor dari frame Figma, dikemas dalam WebP lossless. Pemutar memetakan koordinat aksi ke layar yang skalanya responsif. Efek transisi menggunakan CSS, sehingga hasil Smart Animate dapat berbeda. Beberapa komponen memakai lapisan HTML saat berubah status. Alur yang hanya mengubah variabel dapat tidak memperlihatkan perubahan. Bidang isian dan izin mengikuti status contoh di Figma. Tidak ada data pribadi yang perlu dimasukkan.
+Tampilan layar dan varian memakai ekspor asli dalam WebP lossless. Pemutar menyesuaikan koordinat area sentuh dengan ukuran ponsel. Animasi pembuka memakai Web Animations API untuk menggerakkan lapisan asli. Durasi dan jeda mengikuti data interaksi Figma. Kurva pegas disimulasikan di browser. Perenderan teks dan tepi vektor bisa sedikit berbeda. Di luar splash, perpindahan antarhalaman memakai transisi gambar.
 
-Navigasi skenario berada di luar aplikasi. Daftar langkah berfungsi sebagai pintasan ke layar acuan, termasuk bila dua layar tidak memiliki koneksi langsung. Tombol tanpa tujuan tidak diberi tujuan baru. Tautan antarhalaman Figma diterjemahkan ke ID tujuan yang sama di dalam pemutar, termasuk tujuan arsip. Aksi ke peta dan email dapat membuka aplikasi eksternal. Pada A5, memilih bengkel hanya mengubah pilihan visual sesuai komponen asal. Gunakan pemilih peran atas untuk membuka mode bengkel. Beberapa timer sumber bernilai 4.000 atau 5.000 detik dan dibiarkan seperti aslinya.
+Daftar langkah di luar aplikasi berfungsi sebagai pintasan. Tombol aplikasi mengikuti tujuan yang diberikan Figma. Sebagian kontrol hanya mengubah variabel atau tampilan contoh. Peta dan email bisa membuka aplikasi eksternal. Pemilih peran di wadah demo membuka mode pemilik motor atau bengkel. Beberapa timer sumber bernilai 4.000 atau 5.000 detik dan tetap dipertahankan.
+
+## Jalur yang bisa diuji
+
+- Ketuk kolom nomor dua kali di A6 untuk memperbaiki nomor, lalu kirim kode. Ketuk kolom OTP di A7 dan A7b untuk melihat kode yang cocok.
+- Pilih input manual dari A9. Di A9a, ketuk kolom angka. Setelah 800 milidetik, A9a2 beralih ke A9a3.
+- Buka C8b dan pilih perpanjangan sebelum sesi habis, atau tunggu hingga C8c untuk mencoba perpanjangan setelah sesi berakhir.
+- Di F1, ketuk alamat sampai data benar, lalu lanjutkan ke pin lokasi. Buka G3d untuk mencoba pengisian alasan estimasi tinggi.
+- Dari E3g, pindah ke F3. G7g membawa pengguna kembali ke B1.
 
 ## Struktur
 
@@ -27,9 +36,9 @@ Navigasi skenario berada di luar aplikasi. Daftar langkah berfungsi sebagai pint
 - `src/variants.json` menyimpan varian komponen beserta pemicunya.
 - `src/Player.tsx` mengatur pemutar, gulir, perubahan komponen dan area sentuh.
 - `src/model.ts` berisi indeks skenario dan langkah di luar layar aplikasi.
-- `src/Splash.tsx` dan `src/splashShapes.ts` membangun ulang splash dari 15 frame A1 Splash. Aset vektornya ada di `public/splash`.
+- `src/Splash.tsx` dan `src/splashShapes.ts` membangun ulang splash dari 15 frame A1 Splash. Aset vektor, tulisan dan tombol ada di `public/splash`.
 - `src/main.tsx` dan `src/style.css` membentuk wadah demo.
 - `public/screens` berisi aset aplikasi dan diagram asli.
 - `netlify.toml` berisi konfigurasi build produksi dan header. Folder `.netlify` dikecualikan dari Git.
 
-Untuk continuous deployment, hubungkan proyek Netlify ke repositori privat ini dan pilih branch `main`. Konfigurasi build sudah tersedia di repositori.
+Situs produksi tersedia di [Netlify](https://mrmontir-demo.netlify.app/). Konfigurasi build ada di repositori publik ini.

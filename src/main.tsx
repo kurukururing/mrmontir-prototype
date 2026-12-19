@@ -41,6 +41,9 @@ import {
   routes,
   featured,
   chapters,
+  mainCount,
+  opening,
+  exceptions,
   classify,
   maps,
   titles,
@@ -57,7 +60,7 @@ type Page = {
 };
 type DialogType = "guide" | "scenarios" | "steps" | "library";
 const initial = location.hash.slice(1);
-const firstId = Object.hasOwn(screens, initial) ? initial : splash;
+const firstId = Object.hasOwn(screens, initial) ? initial : opening;
 const first: Page = {
   id: firstId,
   route: routeFor(firstId),
@@ -113,9 +116,13 @@ function App() {
   const body = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const [trail, setTrail] = useState<string[]>([]);
-  const [backdrop, setBackdrop] = useState("");
+  const [backdrop, setBackdrop] = useState<{
+    src: string;
+    offset: number;
+    bar: number;
+  } | null>(null);
   const [duration, setDuration] = useState(0);
-  const timer = useRef(0);
+
   const close = () => setModal(null);
   function open(which: DialogType) {
     setDiagram(null);
@@ -129,16 +136,26 @@ function App() {
     if (save && next !== id && !(isIntro(next) && isIntro(id)))
       stack.current.push({ ...page, y: y.current });
     if (stack.current.length > 120) stack.current.shift();
-    const motion = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : ms;
-    const time = isIntro(next) && isIntro(id) ? motion : Math.min(motion, 300);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = reduced ? 0 : ms;
+    if (reduced && next === "A1.02") next = splash;
+    const time = isIntro(next) ? motion : Math.min(motion, 300);
     setDuration(time);
-    window.clearTimeout(timer.current);
-    const live = isIntro(next) && isIntro(id);
-    setBackdrop(time && !live ? asset(screens[id].img) : "");
-    if (time && !live)
-      timer.current = window.setTimeout(() => setBackdrop(""), time + 50);
+
+    const source = screens[id];
+    setBackdrop(
+      time && !isIntro(next)
+        ? {
+            src: asset(source.img),
+            offset: y.current / source.height,
+            bar:
+              source.nav && source.height > 844
+                ? source.height - source.nav
+                : 0,
+          }
+        : null,
+    );
+
     if (r !== route || !save) setTrail([]);
     else if (!isIntro(next)) setTrail((t) => Array.from(new Set([...t, id])));
     y.current = scroll;
@@ -158,9 +175,10 @@ function App() {
   function jump(next: string, ms?: number) {
     const same =
       flow.ids.includes(next) ||
-      flow.ids.some(
-        (x) => x.replace(/[a-z].*$/, "") === next.replace(/[a-z].*$/, ""),
-      );
+      (!/^A9a|^C8[b-e]/.test(next) &&
+        flow.ids.some(
+          (x) => x.replace(/[a-z].*$/, "") === next.replace(/[a-z].*$/, ""),
+        ));
     show(
       next,
       same && classify(next) === mode ? route : routeFor(next, route),
@@ -181,12 +199,11 @@ function App() {
   }
   function restart() {
     stack.current = [];
-    show("A1.01", 0, 120, false);
+    show(opening, 0, 0, false);
   }
   function play() {
     close();
-    if (id === "A1.01") return jump("A1.02", 1022);
-    show("A1.01", 0, 0);
+    show("A1.02", 0, screens[opening].zones[0].a[0].ms);
   }
   async function fullscreen() {
     if (full) {
@@ -322,7 +339,7 @@ function App() {
     );
   }
   const lib = allIds.filter((k) => {
-    if (filter === "Kondisi khusus" && !k.startsWith("S")) return false;
+    if (filter === "Kondisi khusus" && !exceptions.has(k)) return false;
     if (filter === "Pemilik Motor" && !/^[A-E]/.test(k)) return false;
     if (filter === "Bengkel" && !/^[FG]/.test(k)) return false;
     return (k + " " + screens[k].name)
@@ -356,7 +373,7 @@ function App() {
       <header>
         <button
           className="brand"
-          onClick={() => show(splash, 0)}
+          onClick={() => show(opening, 0)}
           aria-label="Mr.Montir - kembali ke splash"
         >
           <img src={asset("2238-7614")} alt="" />
@@ -402,7 +419,7 @@ function App() {
             <i className="lock" />
             <div className="glass">
               <Player
-                key={page.serial}
+                key={isIntro(id) ? "splash" : page.serial}
                 id={id}
                 serial={page.serial}
                 hints={marks}
@@ -419,18 +436,32 @@ function App() {
                 <div
                   key={page.serial + "cover"}
                   className="old"
-                  style={{
-                    backgroundImage: "url(" + backdrop + ")",
-                    animationDuration: duration + "ms",
-                  }}
-                />
+                  aria-hidden="true"
+                  onAnimationEnd={() => setBackdrop(null)}
+                  style={{ animationDuration: duration + "ms" }}
+                >
+                  <img
+                    src={backdrop.src}
+                    alt=""
+                    style={{
+                      transform: "translateY(" + -100 * backdrop.offset + "%)",
+                    }}
+                  />
+                  {backdrop.bar > 0 && (
+                    <div
+                      className="outgoing-nav"
+                      style={{
+                        aspectRatio: "390 / " + backdrop.bar,
+                        backgroundImage: "url(" + backdrop.src + ")",
+                      }}
+                    />
+                  )}
+                </div>
               )}
             </div>
           </div>
           {id === "A1.01" && (
-            <button className="start-tip" onClick={play}>
-              <MousePointerClick size={15} /> Ketuk untuk mulai
-            </button>
+            <span className="sr-only">Ketuk layar ponsel untuk memulai.</span>
           )}
         </section>
         <aside className="right">
@@ -510,17 +541,28 @@ function App() {
         >
           <ArrowLeft size={20} />
         </button>
-        <button
-          aria-label={"Langkah demo, " + screenTitle(id)}
-          className="mobile-step"
-          onClick={() => open("steps")}
-        >
-          <span>{screenTitle(id)}</span>
-          <small>
-            {step < 0 ? "Alur" : step + 1 + " / " + flow.ids.length}
-          </small>
-          <ChevronDown size={13} />
-        </button>
+        {id === opening ? (
+          <button
+            className="mobile-step start-play"
+            onClick={play}
+            aria-label="Mulai animasi"
+          >
+            <Play size={15} fill="currentColor" />
+            Putar
+          </button>
+        ) : (
+          <button
+            aria-label={"Langkah demo, " + screenTitle(id)}
+            className="mobile-step"
+            onClick={() => open("steps")}
+          >
+            <span>{screenTitle(id)}</span>
+            <small>
+              {step < 0 ? "Alur" : step + 1 + " / " + flow.ids.length}
+            </small>
+            <ChevronDown size={13} />
+          </button>
+        )}
         <button
           aria-label="Area interaktif"
           aria-pressed={marks}
@@ -679,31 +721,41 @@ function App() {
                   </div>
                   {!query && filter === "Semua" && (
                     <>
-                      <h3>
-                        <ListTree size={17} /> Sembilan alur
-                      </h3>
-                      <div className="chapters">
-                        {chapters.map((r, i) => (
-                          <div className="chapter" key={r}>
-                            <button onClick={() => select(r)}>
-                              <small>{pad(i + 1)}</small>
-                              {titles[i]}
-                            </button>
-                            <button
-                              className="map-icon"
-                              aria-label={"Diagram " + titles[i]}
-                              title="Lihat diagram"
-                              onClick={() => {
-                                setDiagram(i);
-                                setZoom(1);
-                                body.current?.scrollTo(0, 0);
-                              }}
-                            >
-                              <MapIcon size={16} />
-                            </button>
+                      {[0, 1].map((group) => (
+                        <div key={group}>
+                          <h3>
+                            <ListTree size={17} />{" "}
+                            {group === 0 ? "Alur utama" : "Alur fitur"}
+                          </h3>
+                          <div className="chapters">
+                            {chapters.map(
+                              (r, i) =>
+                                i < mainCount === (group === 0) && (
+                                  <div className="chapter" key={i}>
+                                    <button onClick={() => select(r)}>
+                                      <small>
+                                        {pad(i + 1 - group * mainCount)}
+                                      </small>
+                                      {titles[i]}
+                                    </button>
+                                    <button
+                                      className="map-icon"
+                                      aria-label={"Diagram " + titles[i]}
+                                      title="Lihat diagram"
+                                      onClick={() => {
+                                        setDiagram(i);
+                                        setZoom(1);
+                                        body.current?.scrollTo(0, 0);
+                                      }}
+                                    >
+                                      <MapIcon size={16} />
+                                    </button>
+                                  </div>
+                                ),
+                            )}
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </>
                   )}
                   <h3>

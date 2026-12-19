@@ -33,6 +33,7 @@ export type Command = {
   wait?: number;
   drag?: boolean;
   smart?: boolean;
+  ease?: string;
   ms?: number;
   set?: string;
   value?: boolean;
@@ -59,6 +60,7 @@ export const screens = data as unknown as Record<string, Screen>;
 export const variants = components as unknown as Record<string, Variant>;
 export const asset = (id: string) => "/screens/" + id + ".webp";
 export const pad = (n: number) => String(n).padStart(2, "0");
+export const opening = "A1.01";
 export const splash = "A1.15";
 export const isIntro = (id: string) => id.startsWith("A1.");
 export type Mode = "motor" | "bengkel";
@@ -83,8 +85,8 @@ export const routes = [
     "motor",
     "Onboarding & masuk",
     KeyRound,
-    "A1.15 A2 A5 A6 A7 A8 A9 A10 A11 B1",
-    "Splash screen|Pengenalan|Pilih peran|Masuk|Verifikasi OTP|Tambah motor|Foto speedometer|Riwayat servis|Izin lokasi|Beranda",
+    "A1.01 A2 A5 A6 A6b A6c A7 A7b A7c A8 A9 A10 A11 B1a B1",
+    "Splash screen|Pengenalan|Pilih peran|Masuk|Nomor belum lengkap|Nomor sudah benar|Verifikasi OTP|Kode belum cocok|Kode cocok|Tambah motor|Foto speedometer|Riwayat servis|Izin lokasi|Memuat beranda|Beranda",
   ),
   scenario(
     "motor",
@@ -132,8 +134,8 @@ export const routes = [
     "bengkel",
     "Daftar bengkel",
     Store,
-    "F1 F1a F2 F3",
-    "Pendaftaran|Pin lokasi|Verifikasi|Hari ini",
+    "F1 F1b F1c F1a F2 F3g1 F3g2 F3g3 F3",
+    "Pendaftaran|Alamat belum lengkap|Data sudah benar|Pin lokasi|Verifikasi|Panduan 1|Panduan 2|Panduan 3|Hari ini",
   ),
   scenario(
     "bengkel",
@@ -189,35 +191,35 @@ export const routes = [
     "Izin kamera & lokasi",
     MapPin,
     "A8d A8e A8f A11 A11a A11b A11c",
-    "Izin kamera|Dialog sistem|Isi km manual|Izin lokasi|Dialog lokasi|Pilih area|Daftar area",
+    "Izin kamera|Pop-up izin|Isi km manual|Izin lokasi|Pop-up izin|Lokasi tidak aktif|Pilih area",
   ),
   scenario(
     "motor",
     "Kondisi khusus",
     TrafficCone,
-    "S1.1 S1.2 S1.3 S1.4 S1.5 S1.6 S1.7 S1.8",
-    "Memuat|Offline|Riwayat kosong|Belum dijawab|Validasi km|Tanya montir|Servis berjalan|Ulasan terkirim",
+    "B1a D1f E1b D2d B10b C8a B1b D7a",
+    "Memuat|Offline|Riwayat kosong|Belum dijawab|Validasi km|Montir belum membalas|Servis berjalan|Ulasan terkirim",
   ),
   scenario(
     "bengkel",
     "Kondisi khusus",
     TrafficCone,
-    "S2.1 S2.2 S2.3 S2.4",
-    "Kotak masuk kosong|Fotokan temuan|Total berbeda|Harga tinggi",
+    "F4d G2c G5g G3d G3e",
+    "Kotak masuk kosong|Fotokan temuan|Total berbeda|Harga tinggi|Alasan sudah diisi",
   ),
   scenario(
     "motor",
     "Sesi Tanya Montir",
     MessagesSquare,
-    "S3.1 S3.2 S3.3 S3.4",
-    "Sisa dua menit|Sesi habis|Konfirmasi bayar|Sesi diperpanjang",
+    "C8b C8b2 C8c C8d C8e",
+    "Sisa dua menit|Perpanjang sekarang|Sesi habis|Konfirmasi bayar|Sesi diperpanjang",
   ),
   scenario(
     "motor",
     "Izin ditolak",
     MapPin,
-    "S4.1 S4.2 S4.3",
-    "Kamera ditolak|Lokasi mati|Pilih area",
+    "A8f A11b A11c",
+    "Kamera tidak diizinkan|Lokasi tidak aktif|Pilih area",
   ),
   scenario(
     "motor",
@@ -237,8 +239,8 @@ export const routes = [
     "motor",
     "Widget",
     LayoutGrid,
-    "B9b B9 B9a",
-    "Panduan|Layar utama|Layar kunci",
+    "B9 B9a B9b B4 B3",
+    "Layar utama|Layar kunci|Panduan|Detail komponen|Jadwal rawat",
   ),
   scenario(
     "motor",
@@ -254,8 +256,66 @@ export const routes = [
     "D3 D4 D4a D5 D5c D5a D5b D5g D6",
     "Booking|Konfirmasi|Antrean langsung|Pantau servis|Hasil inspeksi|Pilih suku cadang|Pilihan terkirim|Pengerjaan|Nota",
   ),
+  scenario(
+    "motor",
+    "Isi km manual",
+    ScanLine,
+    "A9a A9a2 A9a3 A10",
+    "Kolom kosong|Sedang mengetik|Angka terisi|Riwayat servis",
+  ),
+  scenario(
+    "motor",
+    "Mengingatkan servis",
+    Wrench,
+    "E4 B3 B4 B8 D1e D4f",
+    "Notifikasi|Jadwal rawat|Detail komponen|Perkiraan biaya|Pilih bengkel|Konfirmasi",
+  ),
+  scenario(
+    "motor",
+    "Nomor antrean",
+    CalendarCheck,
+    "C6 D2b D3 D4 D4a D4b",
+    "Kartu keluhan|Penawaran|Booking|Konfirmasi|Antrean digital|Petunjuk arah",
+  ),
+  scenario(
+    "motor",
+    "Izin biaya",
+    Banknote,
+    "D5c D5a D5b D5g D6 D6a D6b",
+    "Hasil inspeksi|Pilih suku cadang|Pilihan terkirim|Pengerjaan|Nota|Bayar QRIS|Pembayaran berhasil",
+  ),
+  scenario(
+    "motor",
+    "Riwayat servis",
+    BookOpen,
+    "D6b E1 E2 E2a E2b",
+    "Pembayaran berhasil|Paspor motor|Detail servis|Klaim garansi|Klaim terkirim",
+  ),
 ];
-export const chapters = [0, 1, 2, 10, 14, 24, 15, 6, 23];
+export const chapters = [
+  0, 1, 2, 10, 14, 24, 15, 6, 23, 22, 16, 26, 1, 27, 10, 28, 29,
+];
+export const mainCount = 11;
+export const exceptions = new Set(
+  [16, 17, 18, 19, 25]
+    .flatMap((i) => routes[i].ids)
+    .concat([
+      "A6b",
+      "A6c",
+      "A7b",
+      "A7c",
+      "A8g",
+      "A8h",
+      "E3a2",
+      "F1b",
+      "F1c",
+      "F8a",
+      "G2b",
+      "F3g1",
+      "F3g2",
+      "F3g3",
+    ]),
+);
 export const maps = [
   "35-2",
   "35-173",
@@ -266,6 +326,14 @@ export const maps = [
   "4033-656",
   "4033-858",
   "4033-1041",
+  "4194-837",
+  "4194-975",
+  "4200-344",
+  "4200-375",
+  "4200-409",
+  "4200-444",
+  "4200-476",
+  "4200-511",
 ];
 export const titles = [
   "Onboarding & masuk",
@@ -277,18 +345,28 @@ export const titles = [
   "Izin kamera & lokasi",
   "Pembayaran & transaksi",
   "Pesan servis langsung",
+  "Widget dan pengingat rawat",
+  "Kondisi khusus di alur utama",
+  "Mengingatkan servis",
+  "Observasi keluhan",
+  "Nomor antrean",
+  "Transparansi part",
+  "Izin biaya",
+  "Riwayat servis",
 ];
 export const featured: Record<Mode, number[]> = {
-  motor: [0, 1, 2, 3, 4, 5, 6],
-  bengkel: [7, 8, 9, 10, 11, 12, 13],
+  motor: [0, 1, 2, 3, 4, 5, 6, 25, 22, 16],
+  bengkel: [7, 8, 9, 10, 11, 12, 13, 17],
 };
 export const classify = (id: string): Mode =>
-  /^[FG]|^S2/.test(id) ? "bengkel" : "motor";
+  /^[FG]/.test(id) ? "bengkel" : "motor";
 export const screenTitle = (id: string) =>
   isIntro(id) ? "Splash screen" : screens[id]?.name.split(" | ")[0] || id;
 export function routeFor(id: string, prev = -1) {
   if (isIntro(id)) return 0;
   if (routes[prev]?.ids.includes(id)) return prev;
+  if (/^A9a/.test(id)) return 25;
+  if (/^C8[b-e]/.test(id)) return 18;
   if (id === "B1" && prev !== 0) return 2;
   if (id === "F3" && prev !== 7) return 8;
   const found = routes.findIndex((r) => r.ids.includes(id));
@@ -301,7 +379,6 @@ export function routeFor(id: string, prev = -1) {
     E: 6,
     F: 8,
     G: 10,
-    S: 16,
   };
   if (/^C7/.test(id)) return 5;
   if (/^D[45]/.test(id)) return 4;

@@ -21,6 +21,14 @@ test("Seluruh aset tersedia dan berformat WebP", () => {
     "4033-656",
     "4033-858",
     "4033-1041",
+    "4194-837",
+    "4194-975",
+    "4200-344",
+    "4200-375",
+    "4200-409",
+    "4200-444",
+    "4200-476",
+    "4200-511",
   ]);
   for (const name of images) {
     const file = read("public/screens/" + name + ".webp");
@@ -56,17 +64,21 @@ test("Urutan 15 frame splash dan tombol Mulai", () => {
   assert.ok(actions(screens["A1.15"]).some((a) => a.to === "A2"));
 });
 
-test("Koneksi utama dari kedua peran dan jalur arsip", () => {
+test("Koneksi kedua peran dan cabang validasi", () => {
   for (const path of [
-    "A2 A3 A4 A5 A6 A7 A8 A8d A8e A9 A10 A11 A11a B1",
+    "A2 A3 A4 A5 A6 A6b A6c A7 A7b A7c A8 A8d A8e A9 A10 A11 A11a B1a B1",
     "B1 B3 B4 D1e D1d D3a D3b D3c D3d D4f",
-    "F1 F1a F2 F3g1 F3g2 F3g3 F3 G7 G7g B1 E3 E3g F3.arsip",
+    "F1 F1b F1c F1a F2 F3g1 F3g2 F3g3 F3 G7 G7g B1 E3 E3g F3",
     "D1 D1c",
     "C1 C2",
     "D3 D4 D4a",
     "D6 D6a D6b",
-    "S1.2 D1",
-    "S3.2 S3.3",
+    "D1f D1",
+    "C8 C8b C8c C8d C8e",
+    "C8b C8b2 C8e",
+    "A9 A9a A9a2 A9a3 A10",
+    "B2 E1b",
+    "G3 G3d G3e G4",
   ]) {
     const keys = path.split(" ");
     for (let i = 1; i < keys.length; i++)
@@ -81,5 +93,44 @@ test("Aset splash hidup tersedia", () => {
   for (const name of ["status", "home", "home-dark", "logo", "button"]) {
     const svg = read("public/splash/" + name + ".svg").toString();
     assert.match(svg, /^<svg /, name);
+  }
+});
+
+test("Daftar layar aktif dan waktu transisi Figma", () => {
+  assert.equal(Object.keys(screens).length, 249);
+  assert.equal(new Set(Object.values(screens).map((s) => s.img)).size, 249);
+  assert.ok(
+    Object.keys(screens).every(
+      (k) => !k.startsWith("S") && !k.endsWith(".arsip"),
+    ),
+  );
+  const times = [
+    1022, 558, 558, 558, 558, 558, 558, 992, 744, 300, 744, 1022, 2044, 715,
+  ];
+  const curves = [
+    "GENTLE",
+    ...Array(8).fill("QUICK"),
+    "EASE_IN",
+    "QUICK",
+    "GENTLE",
+    "GENTLE",
+    "LINEAR",
+  ];
+  times.forEach((ms, i) => {
+    const [a] = actions(screens["A1." + String(i + 1).padStart(2, "0")]);
+    assert.equal(a.ms, ms);
+    assert.equal(a.ease, curves[i]);
+    assert.equal(
+      a.wait,
+      i === 0 ? undefined : i === 12 ? 100 : i === 13 ? 10 : 200,
+    );
+  });
+  assert.equal(actions(screens.A9a2).find((a) => a.to === "A9a3").wait, 800);
+  assert.equal(actions(screens.B1a).find((a) => a.to === "B1").wait, 1500);
+  for (const name of ["2238-7615", "2238-7848", "2238-7622"]) {
+    assert.equal(
+      read("public/splash/" + name + ".webp").toString("ascii", 8, 12),
+      "WEBP",
+    );
   }
 });

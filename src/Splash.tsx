@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { screens, pad } from "./model";
 import { WRENCH_L, WRENCH_S } from "./splashShapes";
 
 /*
@@ -67,8 +68,8 @@ const STATES: Record<Name, St[]> = {
     ...rep(3, [9, 595.99, 1, B, 1]),
   ],
   text: [
-    ...rep(11, [445, 557, 1, 0, 0]),
-    [445, 557, 1, 0, 1],
+    ...rep(11, [486, 547, 1, 0, 0]),
+    [486, 547, 1, 0, 1],
     ...rep(3, [78, 458, 1, 0, 1]),
   ],
   r4: [
@@ -81,7 +82,7 @@ const STATES: Record<Name, St[]> = {
   status: rep(15, [0, 0, 1, 0, 1]),
   home: rep(15, [0, 810, 1, 0, 1]),
 };
-const TEXT_COLOR = (stage: number) => (stage <= 12 ? "#ffffff" : "#2449c7");
+
 const HOME_COLOR = (stage: number) => (stage <= 14 ? "#0e1424" : "#ffffff");
 
 // Urutan tumpukan (bawah ke atas) per frame, mengikuti urutan layer di Figma.
@@ -174,34 +175,24 @@ function spring([k, c, m]: readonly [number, number, number]) {
   });
   return "linear(" + pts.join(", ") + ")";
 }
-const EASE = {
-  gentle: spring(SPRINGS.gentle),
-  quick: spring(SPRINGS.quick),
-  easeIn: "cubic-bezier(0.3, 0, 0.8, 0.15)",
-  linear: "linear",
-} as const;
-// Menuju frame ke-n: durasi (ms) dan easing, dari interaksi Figma.
-const TIMING: Record<number, [number, keyof typeof EASE]> = {
-  2: [1022, "gentle"],
-  3: [558, "quick"],
-  4: [558, "quick"],
-  5: [558, "quick"],
-  6: [558, "quick"],
-  7: [558, "quick"],
-  8: [558, "quick"],
-  9: [992, "quick"],
-  10: [744, "quick"],
-  11: [300, "easeIn"],
-  12: [744, "quick"],
-  13: [1022, "gentle"],
-  14: [2044, "gentle"],
-  15: [715, "linear"],
+// Use the same exported transition as navigation, including its duration.
+const EASE: Record<string, string> = {
+  GENTLE: spring(SPRINGS.gentle),
+  QUICK: spring(SPRINGS.quick),
+  EASE_IN: "cubic-bezier(0.3, 0, 0.8, 0.15)",
+  LINEAR: "linear",
+};
+const fallback: Record<string, string> = {
+  GENTLE: "cubic-bezier(.22,.8,.32,1.05)",
+  QUICK: "cubic-bezier(.2,.88,.3,1.15)",
 };
 
 const css = (name: Name, stage: number) => {
   const [x, y, s, r, o] = STATES[name][stage - 1];
   const extra: Record<string, string> = {};
-  if (name === "text") extra.color = TEXT_COLOR(stage);
+  if (name === "text")
+    extra.filter =
+      stage <= 12 ? "brightness(0) invert(1)" : "brightness(1) invert(0)";
   if (name === "home") extra.backgroundColor = HOME_COLOR(stage);
   return {
     transform: `translate(${x}px, ${y}px) rotate(${-r}deg) scale(${s})`,
@@ -210,58 +201,101 @@ const css = (name: Name, stage: number) => {
   };
 };
 
-let last = 0;
 export const stageOf = (id: string) => Number(id.slice(3));
+
+type Props = {
+  stage: number;
+  scale: number;
+  transition: number;
+  paused: boolean;
+  serial: number;
+  onSettled: (serial: number) => void;
+};
 
 export function Splash({
   stage,
   scale,
-  animate,
-}: {
-  stage: number;
-  scale: number;
-  animate: boolean;
-}) {
-  const from = useRef(
-    animate && stage > 1 && last === stage - 1 ? stage - 1 : stage,
-  );
+  transition,
+  paused,
+  serial,
+  onSettled,
+}: Props) {
   const els = useRef<Partial<Record<Name, HTMLElement | null>>>({});
-  const names = Object.keys(STATES) as Name[];
+  const playing = useRef<Animation[]>([]);
+  const ready = useRef<Promise<unknown> | null>(null);
 
+  // Keep all nodes mounted. The target style also serves as the static fallback.
   useLayoutEffect(() => {
-    const play = from.current !== stage;
-    const anims: Animation[] = [];
-    if (play) {
-      const [ms, ease] = TIMING[stage];
-      for (const n of names) {
-        const el = els.current[n];
+    let active = true;
+    const list: Animation[] = [];
+    playing.current = list;
+    const previous =
+      stage > 1 ? screens["A1." + pad(stage - 1)].zones[0].a[0] : undefined;
+    const from =
+      previous && transition && transition === previous.ms ? stage - 1 : stage;
+    const curve = previous?.ease ?? "LINEAR";
+    const easing = CSS.supports("animation-timing-function", EASE[curve])
+      ? EASE[curve]
+      : (fallback[curve] ?? "linear");
+    if (!ready.current) {
+      const images = Object.values(els.current).filter(
+        (n): n is HTMLImageElement => n instanceof HTMLImageElement,
+      );
+      ready.current = Promise.allSettled(images.map((img) => img.decode()));
+    }
+    if (from !== stage) {
+      for (const name of Object.keys(STATES) as Name[]) {
+        const el = els.current[name];
         if (!el) continue;
-        el.style.zIndex = String(zOf(n, stage));
-        const a = css(n, from.current);
-        const b = css(n, stage);
+        const a = css(name, from),
+          b = css(name, stage);
         if (JSON.stringify(a) === JSON.stringify(b)) continue;
-        const anim = el.animate([a, b], {
-          duration: ms,
-          easing: EASE[ease],
-          fill: "forwards",
+        const motion = el.animate([a, b], {
+          duration: transition,
+          easing,
+          fill: "backwards",
         });
-        anim.onfinish = () => {
-          Object.assign(el.style, b, { opacity: String(b.opacity) });
-          anim.cancel();
-        };
-        anims.push(anim);
+        motion.pause();
+        list.push(motion);
       }
     }
-    last = stage;
-    return () => anims.forEach((a) => a.cancel());
-  }, [stage]);
+    // Resolve only after every moving layer has finished, then begin the hold.
+    Promise.all([ready.current, ...list.map((anim) => anim.finished)])
+      .then(() => {
+        if (active) onSettled(serial);
+      })
+      .catch(() => {
+        /* Navigation cancels the old animations. */
+      });
+    return () => {
+      active = false;
+      list.forEach((anim) => anim.cancel());
+    };
+  }, [stage, serial, transition, onSettled]);
+  useLayoutEffect(() => {
+    let active = true;
+    const sync = () => {
+      if (!active) return;
+      for (const anim of playing.current) {
+        if (anim.playState === "finished") continue;
+        if (paused || document.hidden) anim.pause();
+        else anim.play();
+      }
+    };
+    ready.current?.then(sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [serial, paused]);
 
   const ref = (n: Name) => (el: HTMLElement | null) => {
     els.current[n] = el;
   };
   const style = (n: Name) => ({
-    ...css(n, from.current),
-    zIndex: zOf(n, from.current),
+    ...css(n, stage),
+    zIndex: zOf(n, stage),
   });
   const wrench = (w: { w: number; h: number; d: string }) => (
     <svg width={w.w} height={w.h} viewBox={`0 0 ${w.w} ${w.h}`} aria-hidden>
@@ -299,19 +333,28 @@ export function Splash({
         draggable="false"
         style={style("logo")}
       />
-      <div ref={ref("brand")} className="sp brand" style={style("brand")}>
-        <b className="mr">mr.</b>
-        <b className="montir">montir</b>
-      </div>
-      <p ref={ref("text")} className="sp tagline" style={style("text")}>
-        Satu bahasa antara pemilik
-        <br />
-        motor dan bengkel.
-      </p>
+      <img
+        ref={ref("brand")}
+        className="sp wordmark"
+        style={style("brand")}
+        src="/splash/2238-7615.webp"
+        alt=""
+      />
+      <img
+        ref={ref("text")}
+        className="sp tagline"
+        style={style("text")}
+        src="/splash/2238-7848.webp"
+        alt=""
+      />
       <i ref={ref("r4")} className="sp shine" style={style("r4")} />
-      <div ref={ref("bar")} className="sp bar" style={style("bar")}>
-        <img src="/splash/button.svg" alt="" draggable="false" />
-      </div>
+      <img
+        ref={ref("bar")}
+        className="sp bar"
+        style={style("bar")}
+        src="/splash/2238-7622.webp"
+        alt=""
+      />
     </div>
   );
 }

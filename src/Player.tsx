@@ -59,7 +59,7 @@ export function Player({
   transition,
 }: Props) {
   const s = screens[id],
-    [ready, setReady] = useState(false),
+    [loaded, setReady] = useState(false),
     [error, setError] = useState(false);
   const view = useRef<HTMLDivElement>(null);
   const [patches, setPatches] = useState<Record<string, Patch>>({});
@@ -75,9 +75,12 @@ export function Player({
   const lastSource = useRef("");
   const preloaded = useRef(false);
   const intro = isIntro(id);
+  const [settled, setSettled] = useState(0);
+  const ready = intro ? settled === serial : loaded;
   useLayoutEffect(() => {
-    if (intro) setReady(true);
-  }, [intro]);
+    fired.current.clear();
+    preloaded.current = false;
+  }, [serial]);
   const trigger = useCallback(
     (z: Zone, cmds: Command[], parent?: string) => {
       const target = cmds.find((a) => a.to || a.url || a.back);
@@ -140,7 +143,7 @@ export function Player({
     const el = view.current;
     if (!el) return;
     const measure = () => {
-      setSize(el.clientWidth);
+      setSize(el.getBoundingClientRect().width);
       setBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 9);
     };
     const ro = new ResizeObserver(measure);
@@ -156,9 +159,11 @@ export function Player({
     if (!ready || preloaded.current) return;
     preloaded.current = true;
     const targets = new Set<string>();
+    if (id === "A1.15") targets.add(s.img);
     for (const z of s.zones)
       for (const a of z.a) {
-        if (a.to && screens[a.to]) targets.add(screens[a.to].img);
+        if (a.to && screens[a.to] && !isIntro(a.to))
+          targets.add(screens[a.to].img);
         if (a.variant) targets.add(a.variant);
       }
     [...targets].slice(0, 6).forEach((k) => preload(asset(k)));
@@ -169,7 +174,7 @@ export function Player({
     const schedule = (z: Zone, parent?: string) => {
       for (const a of z.a) {
         if (a.wait === undefined || fired.current.has(z.id)) continue;
-        const wait = a.wait + (!parent && intro ? transition : 0);
+        const wait = a.wait;
         times.push(
           window.setTimeout(() => {
             fired.current.add(z.id);
@@ -201,7 +206,7 @@ export function Player({
       <button
         type="button"
         key={z.id}
-        aria-label={nextLabel(z)}
+        aria-label={id === "A1.01" ? "Mulai animasi" : nextLabel(z)}
         data-hit={z.id}
         className={
           "hit" +
@@ -270,6 +275,7 @@ export function Player({
       }
       data-screen={id}
       data-view={serial}
+      data-error={error || undefined}
       onClick={() => {
         setPatches((old) =>
           Object.fromEntries(Object.entries(old).filter(([, v]) => !v.focus)),
@@ -292,7 +298,10 @@ export function Player({
             <Splash
               stage={stageOf(id)}
               scale={size / 390}
-              animate={transition > 0}
+              transition={transition}
+              serial={serial}
+              paused={paused}
+              onSettled={setSettled}
             />
           ) : (
             <img
@@ -339,7 +348,7 @@ export function Player({
       {ready && below && (
         <div className="more" style={{ bottom: nav ? navH + 5 : 22 }} />
       )}
-      {!ready && !error && (
+      {!intro && !ready && !error && (
         <div className="loader" role="status" aria-label="Memuat layar" />
       )}
       {error && (
