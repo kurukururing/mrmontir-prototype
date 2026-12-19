@@ -1374,3 +1374,103 @@ kbd {
     display: none;
   }
 }
+
+/* Splash hidup (dibangun dari frame A1 Splash di Figma) */
+.splash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: 844px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #dce6ff, #fafbff);
+  pointer-events: none;
+  contain: strict;
+}
+.splash .sp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  display: block;
+  -webkit-user-drag: none;
+}
+.splash .status {
+  width: 390px;
+  height: 54px;
+}
+.splash .home {
+  width: 134px;
+  height: 5px;
+  border-radius: 2.5px;
+  margin: 14.5px 0 0 128px;
+}
+.splash .bolt {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #c8f04b;
+}
+.splash .wrench svg {
+  display: block;
+  overflow: visible;
+}
+.splash .logo {
+  width: 168px;
+  height: 168px;
+}
+.splash .brand {
+  width: 390px;
+  height: 44px;
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.splash .brand b {
+  position: absolute;
+  top: 0;
+  font-weight: 800;
+}
+.splash .mr {
+  left: 100.5px;
+  color: #2f5bea;
+}
+.splash .montir {
+  left: 165.5px;
+  color: #0b1330;
+}
+.splash .tagline {
+  width: 234px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  text-align: center;
+}
+.splash .shine {
+  width: 64px;
+  height: 941px;
+  background: #ffffffc9;
+  filter: blur(52.85px);
+}
+.splash .bar {
+  width: 390px;
+  height: 227px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 29, 136, 0) 9.6%,
+    rgb(11, 19, 48) 82.5%
+  );
+}
+.splash .bar img {
+  position: absolute;
+  left: 20px;
+  top: 127px;
+  width: 350px;
+  height: 52px;
+}

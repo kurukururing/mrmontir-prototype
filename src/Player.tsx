@@ -8,6 +8,7 @@ import {
 import { asset, screens, variants, screenTitle, isIntro } from "./model";
 import type { Box, Zone, Command } from "./model";
 import { RefreshCcw } from "lucide-react";
+import { Splash, stageOf } from "./Splash";
 
 type Props = {
   id: string;
@@ -74,6 +75,9 @@ export function Player({
   const lastSource = useRef("");
   const preloaded = useRef(false);
   const intro = isIntro(id);
+  useLayoutEffect(() => {
+    if (intro) setReady(true);
+  }, [intro]);
   const trigger = useCallback(
     (z: Zone, cmds: Command[], parent?: string) => {
       const target = cmds.find((a) => a.to || a.url || a.back);
@@ -157,10 +161,7 @@ export function Player({
         if (a.to && screens[a.to]) targets.add(screens[a.to].img);
         if (a.variant) targets.add(a.variant);
       }
-    if (id === "A1.15" || id === "A1.01")
-      for (const [k, v] of Object.entries(screens))
-        if (isIntro(k)) targets.add(v.img);
-    [...targets].slice(0, intro ? 18 : 6).forEach((k) => preload(asset(k)));
+    [...targets].slice(0, 6).forEach((k) => preload(asset(k)));
   }, [s, id, ready, intro]);
   useEffect(() => {
     if (!ready || paused) return;
@@ -287,26 +288,36 @@ export function Player({
         }}
       >
         <div className="canvas" style={{ aspectRatio: "390 / " + bodyH }}>
-          <img
-            draggable="false"
-            className="app-art"
-            src={src}
-            alt={s.name}
-            style={{ height: (s.height / bodyH) * 100 + "%" }}
-            onError={() => {
-              setError(true);
-            }}
-            onLoad={(e) => {
-              if (lastSource.current === src) return;
-              lastSource.current = src;
-              setError(false);
-              setReady(true);
-              if (view.current) {
-                const el = view.current;
-                setBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 9);
-              }
-            }}
-          />
+          {intro ? (
+            <Splash
+              stage={stageOf(id)}
+              scale={size / 390}
+              animate={transition > 0}
+            />
+          ) : (
+            <img
+              draggable="false"
+              className="app-art"
+              src={src}
+              alt={s.name}
+              style={{ height: (s.height / bodyH) * 100 + "%" }}
+              onError={() => {
+                setError(true);
+              }}
+              onLoad={(e) => {
+                if (lastSource.current === src) return;
+                lastSource.current = src;
+                setError(false);
+                setReady(true);
+                if (view.current) {
+                  const el = view.current;
+                  setBelow(
+                    el.scrollHeight - el.scrollTop - el.clientHeight > 9,
+                  );
+                }
+              }}
+            />
+          )}
           {ready &&
             s.zones.filter((z) => z.b[1] < bodyH).map((z) => zone(z, bodyH))}
           {Object.entries(patches).map(([key, p]) => layer(p, key))}

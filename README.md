@@ -8,7 +8,7 @@ Gunakan Node.js 22.12 atau yang lebih baru dan npm. Jalankan `npm ci` lalu `npm 
 
 ## Mencoba
 
-- Halaman utama menampilkan posisi akhir splash dengan tombol **Mulai**. Gunakan **Putar intro** atau **Ulang dari awal**, lalu ketuk layar, untuk memutar 15 tahap splash. Tautan `/#A1.01` langsung menuju frame pertama.
+- Halaman utama menampilkan posisi akhir splash dengan tombol **Mulai**. Gunakan **Putar intro** atau **Ulang dari awal**, lalu ketuk layar, untuk memutar animasi splash. Splash berupa layer hidup (bukan gambar) dengan 14 transisi yang durasi, jeda, dan easing-nya diambil dari interaksi Smart Animate di Figma. Tautan `/#A1.01` langsung menuju frame pertama.
 - Pilih peran di bagian atas untuk membuka beranda pemilik motor atau papan antrean bengkel. Di HP, ketuk ikon menu di kiri bawah untuk memilih skenario. Ketuk nama layar di tengah bilah bawah untuk melihat langkah demo.
 - Di **Semua layar**, pilih salah satu dari sembilan alur atau buka ikon peta di samping judul untuk membaca diagram asli. Cari nama layar atau kode seperti B1, F3, D3c, dan S1.2. Tautan langsung menggunakan kode sesudah tanda pagar.
 - Tekan H untuk menandai area interaktif, D untuk daftar layar, R untuk mengulang, F untuk fokus, panah kiri untuk kembali, dan Esc untuk menutup panel.
@@ -27,6 +27,7 @@ Navigasi skenario berada di luar aplikasi. Daftar langkah berfungsi sebagai pint
 - `src/variants.json` menyimpan varian komponen beserta pemicunya.
 - `src/Player.tsx` mengatur pemutar, gulir, perubahan komponen dan area sentuh.
 - `src/model.ts` berisi indeks skenario dan langkah di luar layar aplikasi.
+- `src/Splash.tsx` dan `src/splashShapes.ts` membangun ulang splash dari 15 frame A1 Splash. Aset vektornya ada di `public/splash`.
 - `src/main.tsx` dan `src/style.css` membentuk wadah demo.
 - `public/screens` berisi aset aplikasi dan diagram asli.
 - `netlify.toml` berisi konfigurasi build produksi dan header. Folder `.netlify` dikecualikan dari Git.

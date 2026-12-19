@@ -135,8 +135,9 @@ function App() {
     const time = isIntro(next) && isIntro(id) ? motion : Math.min(motion, 300);
     setDuration(time);
     window.clearTimeout(timer.current);
-    setBackdrop(time ? asset(screens[id].img) : "");
-    if (time)
+    const live = isIntro(next) && isIntro(id);
+    setBackdrop(time && !live ? asset(screens[id].img) : "");
+    if (time && !live)
       timer.current = window.setTimeout(() => setBackdrop(""), time + 50);
     if (r !== route || !save) setTrail([]);
     else if (!isIntro(next)) setTrail((t) => Array.from(new Set([...t, id])));

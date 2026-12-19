@@ -76,3 +76,10 @@ test("Koneksi utama dari kedua peran dan jalur arsip", () => {
       );
   }
 });
+
+test("Aset splash hidup tersedia", () => {
+  for (const name of ["status", "home", "home-dark", "logo", "button"]) {
+    const svg = read("public/splash/" + name + ".svg").toString();
+    assert.match(svg, /^<svg /, name);
+  }
+});
