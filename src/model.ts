@@ -49,7 +49,7 @@ export type Zone = {
 };
 export type Screen = {
   name: string;
-  img: string;
+  nodeId: string;
   height: number;
   section: string;
   nav?: number;

@@ -1,6 +1,6 @@
 # Mr.Montir
 
-Prototipe mobile interaktif dengan dua peran, dibangun dengan React, Vite, dan TypeScript. Acuan aplikasi adalah [file Mr.Montir di Figma](https://www.figma.com/design/emc0qXiySCpAe7WcCrTOWA/Mr.Montir---Arkavidia--Copy-). Aset tersimpan lokal. Tidak ada kunci API, basis data, login nyata, ataupun transaksi uang.
+Prototipe mobile interaktif dengan dua peran, dibangun dengan React, Vite, dan TypeScript. Acuan aplikasi adalah [file Mr.Montir di Figma](https://www.figma.com/design/gXDrOhh2uOr3ISJVcEtf55/Mr.Montir---Arkavidia). Aset tersimpan lokal. Tidak ada kunci API, basis data, login nyata, ataupun transaksi uang.
 
 ## Menjalankan
 
@@ -16,31 +16,34 @@ Gunakan Node.js 22.12 atau yang lebih baru dan npm. Jalankan `npm ci` lalu `npm 
 
 ## Cakupan dan batasan
 
-Versi 20 Desember 2026 memuat 251 frame aktif dari tab Hi-Fi Pemilik Motor dan Hi-Fi Pemilik Bengkel, termasuk 15 tahap animasi. Ada 1.447 area interaktif dan pemicu waktu, 90 varian komponen, serta 17 diagram. Perubahan berikutnya di Figma perlu disinkronkan kembali.
+Versi 20 Desember 2026 memuat 251 frame aktif dari tab Hi-Fi Pemilik Motor dan Hi-Fi Pemilik Bengkel, termasuk 15 tahap animasi. Ada 1.446 area interaktif dan pemicu waktu, 90 varian komponen, serta 17 diagram. Perubahan berikutnya di Figma perlu disinkronkan kembali.
 
-Tampilan layar dan varian memakai ekspor asli dalam WebP lossless. Pemutar menyesuaikan koordinat area sentuh dengan ukuran ponsel. Animasi pembuka memakai Web Animations API untuk menggerakkan lapisan asli. Durasi dan jeda mengikuti data interaksi Figma. Kurva pegas disimulasikan di browser. Perenderan teks dan tepi vektor bisa sedikit berbeda. Di luar splash, perpindahan antarhalaman memakai transisi gambar.
+React membentuk 236 layar dan 90 varian dari elemen HTML, CSS, dan jalur SVG. Animasi pembuka menyusun 15 tahap dari lapisan terpisah dengan Web Animations API. Motion mengatur transisi antarlayar. Foto dan ilustrasi memakai aset lokal. Perataan teks, kurva pegas, gradien, dan tepi vektor bisa berbeda dari Figma.
+
+Kolom yang bisa diketik menggunakan memori lokal selama sesi. Memuat ulang atau mengulang dari awal menghapus isian. Gunakan data contoh. OTP dan login disimulasikan. Pilihan dropdown bersifat contoh dan tidak terhubung dengan katalog kendaraan.
 
 Daftar langkah di luar aplikasi berfungsi sebagai pintasan. Tombol aplikasi mengikuti tujuan yang diberikan Figma. Sebagian kontrol hanya mengubah variabel atau tampilan contoh. Peta dan email bisa membuka aplikasi eksternal. Pemilih peran di wadah demo membuka mode pemilik motor atau bengkel. Status servis berganti setelah 4 detik. Simulasi pembayaran otomatis berlangsung 5 detik sesuai tujuan transaksi. Pilihan metode, pilihan dompet digital, pembayaran tunai, dan QRIS gagal menunggu tindakan pengguna.
 
 ## Jalur yang bisa diuji
 
-- Ketuk kolom nomor dua kali di A6 untuk memperbaiki nomor, lalu kirim kode. Ketuk kolom OTP di A7 dan A7b untuk melihat kode yang cocok.
-- Ketuk plat di A8, lalu ketuk lagi pada A8g untuk melihat B 4521 KXY dan lanjut ke izin kamera.
-- Di B10, ketuk angka atau tombol Ketik manual. B10a, B10a2 dan B10a3 adalah kode khusus jalur Beranda agar tidak bertabrakan dengan kode A9a di Figma. Simpan untuk kembali ke B1.
-- Pilih input manual dari A9. Di A9a, ketuk kolom angka. Setelah 800 milidetik, A9a2 beralih ke A9a3.
+- Masukkan nomor WhatsApp di A6 lalu ketik enam angka di A7.
+- Di A8, pilih model dan tahun lalu ketik plat seperti B 4521 KXY. Coba plat tidak lengkap untuk membuka A8g.
+- Masukkan kilometer di B10a dan simpan untuk kembali ke B1. Dari A9a, penyimpanan membawa pengguna ke A10.
 - Buka C8b dan pilih perpanjangan sebelum sesi habis, atau tunggu hingga C8c untuk mencoba perpanjangan setelah sesi berakhir.
 - Di F1, ketuk alamat sampai data benar, lalu lanjutkan ke pin lokasi. Buka G3d untuk mencoba pengisian alasan estimasi tinggi.
-- Dari E3g, pindah ke F3. G7g membawa pengguna kembali ke B1.
+- E3g hanya memiliki tombol Batal sesuai Figma. Gunakan pemilih peran untuk membuka F3. G7g membawa pengguna kembali ke B1.
 
 ## Struktur
 
-- `src/screens.json` menyimpan nama layar, ID ekspor, posisi area sentuh, navigasi dan timer.
+- `src/screens.json` menyimpan nama layar, ID node Figma, posisi area sentuh, navigasi dan timer.
 - `src/variants.json` menyimpan varian komponen beserta pemicunya.
 - `src/Player.tsx` mengatur pemutar, gulir, perubahan komponen dan area sentuh.
 - `src/model.ts` berisi indeks skenario dan langkah di luar layar aplikasi.
 - `src/Splash.tsx` dan `src/splashShapes.ts` membangun ulang splash dari 15 frame A1 Splash. Aset vektor, tulisan dan tombol ada di `public/splash`.
 - `src/main.tsx` dan `src/style.css` membentuk wadah demo.
-- `public/screens` berisi aset aplikasi dan diagram asli.
+- `src/Scene.tsx` membaca `layers.json`. Setiap layer menyimpan posisi x dan y, lebar, tinggi, indeks gaya serta indeks daftar anak atau null. Koordinat relatif terhadap induk.
+- `src/Fields.tsx` dan `fields.json` mengatur posisi kontrol dan isian sementara.
+- `public/art` berisi foto dan ilustrasi. `public/screens` hanya menyimpan ikon dan diagram alur.
 - `netlify.toml` berisi konfigurasi build produksi dan header. Folder `.netlify` dikecualikan dari Git.
 
 Situs produksi tersedia di [Netlify](https://mrmontir-demo.netlify.app/). Konfigurasi build ada di repositori publik ini.

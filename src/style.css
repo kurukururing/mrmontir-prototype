@@ -1468,7 +1468,7 @@ kbd {
   background: #c8f04b;
 }
 
-.old img {
+.old > img {
   display: block;
   width: 100%;
 }
@@ -1478,4 +1478,59 @@ kbd {
   background-size: 100% auto;
   background-position: bottom center;
   background-repeat: no-repeat;
+}
+.fields {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  transform-origin: 0 0;
+  z-index: 3;
+  pointer-events: none;
+  color-scheme: light;
+}
+.fields > * {
+  position: absolute;
+  pointer-events: auto;
+}
+.fields input,
+.fields select {
+  appearance: none;
+  border: none;
+  color: #0e1424;
+  background: white;
+  padding: 0 3px;
+  font-family: inherit;
+  line-height: normal;
+  border-radius: 4px;
+}
+.fields .untouched:not(:focus) {
+  background: transparent;
+  color: transparent;
+}
+.fields select option {
+  color: #0e1424;
+}
+.fields select {
+  cursor: pointer;
+  background: linear-gradient(to right, white calc(100% - 40px), transparent 0);
+}
+.fields .digits {
+  padding-left: 18px;
+  letter-spacing: 44px;
+  font-weight: 700;
+  background: repeating-linear-gradient(
+    to right,
+    white 0 48px,
+    transparent 48px 59px
+  );
+}
+.fields .field-next {
+  left: 20px;
+  width: 350px;
+  height: 52px;
+  border-radius: 26px;
+  background: #2f5bea;
+  color: white;
+  font-size: 15px;
 }

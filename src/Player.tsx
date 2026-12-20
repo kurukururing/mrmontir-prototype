@@ -5,9 +5,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { asset, screens, variants, screenTitle, isIntro } from "./model";
+import { screens, variants, screenTitle, isIntro } from "./model";
 import type { Box, Zone, Command } from "./model";
-import { RefreshCcw } from "lucide-react";
+import { Scene } from "./Scene";
+import { Fields, displayValues, routeInput } from "./Fields";
 import { Splash, stageOf } from "./Splash";
 
 type Props = {
@@ -28,10 +29,6 @@ type Patch = {
   focus?: boolean;
   text?: string;
   duration?: number;
-};
-const preload = (src: string) => {
-  const img = new Image();
-  img.src = src;
 };
 const place = ([x, y, w, h]: Box, height: number, width = 390) => ({
   left: (x / width) * 100 + "%",
@@ -58,13 +55,11 @@ export function Player({
   remember,
   transition,
 }: Props) {
-  const s = screens[id],
-    [loaded, setReady] = useState(false),
-    [error, setError] = useState(false);
+  const s = screens[id];
+  const values = displayValues(id);
   const view = useRef<HTMLDivElement>(null);
   const [patches, setPatches] = useState<Record<string, Patch>>({});
   const [flash, setFlash] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [below, setBelow] = useState(false);
   const [size, setSize] = useState(390);
   const fired = useRef(new Set<string>());
@@ -72,21 +67,18 @@ export function Player({
 
   const nav = s.nav && s.height > 844 ? s.nav : 0;
   const bodyH = nav || s.height;
-  const lastSource = useRef("");
-  const preloaded = useRef(false);
   const intro = isIntro(id);
   const [settled, setSettled] = useState(0);
-  const ready = intro ? settled === serial : loaded;
+  const ready = intro ? settled === serial : true;
   useLayoutEffect(() => {
     fired.current.clear();
-    preloaded.current = false;
   }, [serial]);
   const trigger = useCallback(
     (z: Zone, cmds: Command[], parent?: string) => {
       const target = cmds.find((a) => a.to || a.url || a.back);
       for (const a of cmds) if (a.set) vars.set(a.set, !!a.value);
       if (target?.to) {
-        jump(target.to, target.ms);
+        jump(routeInput(id, target.to), target.ms);
         return;
       }
       if (target?.back) {
@@ -133,7 +125,7 @@ export function Player({
         return next;
       });
     },
-    [s, jump, back],
+    [s, id, jump, back],
   );
   const onAction = useRef(trigger);
   useLayoutEffect(() => {
@@ -156,24 +148,12 @@ export function Player({
     };
   }, []);
   useEffect(() => {
-    if (!ready || preloaded.current) return;
-    preloaded.current = true;
-    const targets = new Set<string>();
-    if (id === "A1.15") targets.add(s.img);
-    for (const z of s.zones)
-      for (const a of z.a) {
-        if (a.to && screens[a.to] && !isIntro(a.to))
-          targets.add(screens[a.to].img);
-        if (a.variant) targets.add(a.variant);
-      }
-    [...targets].slice(0, 6).forEach((k) => preload(asset(k)));
-  }, [s, id, ready, intro]);
-  useEffect(() => {
     if (!ready || paused) return;
     const times: number[] = [];
     const schedule = (z: Zone, parent?: string) => {
       for (const a of z.a) {
         if (a.wait === undefined || fired.current.has(z.id)) continue;
+        if (/^A7[b-c]?$/.test(id) || /^(A9a|B10a)2$/.test(id)) continue;
         const wait = a.wait;
         times.push(
           window.setTimeout(() => {
@@ -257,14 +237,13 @@ export function Player({
         )}
         {v && p.image && (
           <>
-            <img src={asset(p.image)} draggable="false" alt="" />
+            <Scene id={p.image} width={(p.box[2] * size) / 390} />
             {v.zones.map((z) => zone(z, v.h, 0, v.w, key))}
           </>
         )}
       </div>
     );
   };
-  const src = asset(s.img) + (attempt ? "?try=" + attempt : "");
   const navH = ((s.height - nav) * size) / 390;
   return (
     <div
@@ -275,7 +254,7 @@ export function Player({
       }
       data-screen={id}
       data-view={serial}
-      data-error={error || undefined}
+
       onClick={() => {
         setPatches((old) =>
           Object.fromEntries(Object.entries(old).filter(([, v]) => !v.focus)),
@@ -304,29 +283,9 @@ export function Player({
               onSettled={setSettled}
             />
           ) : (
-            <img
-              draggable="false"
-              className="app-art"
-              src={src}
-              alt={s.name}
-              style={{ height: (s.height / bodyH) * 100 + "%" }}
-              onError={() => {
-                setError(true);
-              }}
-              onLoad={(e) => {
-                if (lastSource.current === src) return;
-                lastSource.current = src;
-                setError(false);
-                setReady(true);
-                if (view.current) {
-                  const el = view.current;
-                  setBelow(
-                    el.scrollHeight - el.scrollTop - el.clientHeight > 9,
-                  );
-                }
-              }}
-            />
+            <Scene id={id} width={size} values={values} />
           )}
+          {!intro && <Fields id={id} scale={size / 390} jump={jump} />}
           {ready &&
             s.zones.filter((z) => z.b[1] < bodyH).map((z) => zone(z, bodyH))}
           {Object.entries(patches).map(([key, p]) => layer(p, key))}
@@ -334,12 +293,7 @@ export function Player({
       </div>
       {nav > 0 && (
         <div className="nav-slice" style={{ height: navH }}>
-          <img
-            src={src}
-            draggable="false"
-            alt=""
-            style={{ height: (s.height / (s.height - nav)) * 100 + "%" }}
-          />
+          <Scene id={id} width={size} offset={nav} values={values} />
           {s.zones
             .filter((z) => z.b[1] >= nav)
             .map((z) => zone(z, s.height - nav, nav))}
@@ -347,22 +301,6 @@ export function Player({
       )}
       {ready && below && (
         <div className="more" style={{ bottom: nav ? navH + 5 : 22 }} />
-      )}
-      {!intro && !ready && !error && (
-        <div className="loader" role="status" aria-label="Memuat layar" />
-      )}
-      {error && (
-        <button
-          type="button"
-          className="retry"
-          onClick={(e) => {
-            e.stopPropagation();
-            setError(false);
-            setAttempt((a) => a + 1);
-          }}
-        >
-          <RefreshCcw size={18} /> Muat ulang layar
-        </button>
       )}
     </div>
   );

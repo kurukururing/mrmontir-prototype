@@ -7,10 +7,8 @@ const screens = JSON.parse(read("src/screens.json"));
 const variants = JSON.parse(read("src/variants.json"));
 const actions = (s) => s.zones.flatMap((z) => z.a);
 
-test("Seluruh aset tersedia dan berformat WebP", () => {
+test("Diagram dan ikon tersedia dan berformat WebP", () => {
   const images = new Set([
-    ...Object.values(screens).map((s) => s.img),
-    ...Object.keys(variants),
     "2238-7614",
     "35-2",
     "35-173",
@@ -68,7 +66,7 @@ test("Koneksi kedua peran dan cabang validasi", () => {
   for (const path of [
     "A2 A3 A4 A5 A6 A6b A6c A7 A7b A7c A8 A8d A8e A9 A10 A11 A11a B1a B1",
     "B1 B3 B4 D1e D1d D3a D3b D3c D3d D4f",
-    "F1 F1b F1c F1a F2 F3g1 F3g2 F3g3 F3 G7 G7g B1 E3 E3g F3",
+    "F1 F1b F1c F1a F2 F3g1 F3g2 F3g3 F3 G7 G7g B1 E3 E3g E3",
     "D1 D1c",
     "C1 C2",
     "D3 D4 D4a",
@@ -100,7 +98,7 @@ test("Aset splash hidup tersedia", () => {
 
 test("Daftar layar aktif dan waktu transisi Figma", () => {
   assert.equal(Object.keys(screens).length, 251);
-  assert.equal(new Set(Object.values(screens).map((s) => s.img)).size, 251);
+  assert.equal(new Set(Object.values(screens).map((s) => s.nodeId)).size, 251);
   assert.ok(
     Object.keys(screens).every(
       (k) => !k.startsWith("S") && !k.endsWith(".arsip"),
@@ -140,7 +138,7 @@ test("Daftar layar aktif dan waktu transisi Figma", () => {
 test("Kedua pintu koreksi km dari Beranda memakai jalur yang sama", () => {
   assert.equal(actions(screens.B10).filter((a) => a.to === "B10a").length, 2);
   assert.equal(actions(screens.B10a2).find((a) => a.to === "B10a3").wait, 800);
-  assert.equal(screens["A1.01"].img, "2238-7497");
+  assert.equal(screens["A1.01"].nodeId, "2238:7497");
 });
 
 test("Timer servis dan pembayaran mengikuti jenis transaksi", () => {
@@ -168,5 +166,33 @@ test("Timer servis dan pembayaran mengikuti jenis transaksi", () => {
       to ? [[to, id.startsWith("D5") ? 4000 : 5000]] : [],
       id,
     );
+  }
+});
+
+test("Semua layar non-splash dan varian tersusun dari layer yang valid", () => {
+  const { roots, styles } = JSON.parse(read("src/layers.json"));
+  const ids = [
+    ...Object.keys(screens).filter((k) => !k.startsWith("A1.")),
+    ...Object.keys(variants),
+  ];
+  assert.equal(ids.length, 326);
+  assert.deepEqual(Object.keys(roots).sort(), ids.sort());
+  const seen = new Set();
+  function check([x, y, w, h, paint, children]) {
+    assert.ok([x, y, w, h].every(Number.isFinite));
+    assert.ok(styles[paint] && !Array.isArray(styles[paint]));
+    const photo = styles[paint].photo;
+    if (photo && !seen.has(photo[0])) {
+      assert.equal(
+        read("public/art/" + photo[0] + ".webp").toString("ascii", 8, 12),
+        "WEBP",
+      );
+      seen.add(photo[0]);
+    }
+    if (children !== null) styles[children].forEach(check);
+  }
+  for (const id of ids) {
+    check(roots[id]);
+    if (screens[id]) assert.equal(screens[id].height, roots[id][3]);
   }
 });
