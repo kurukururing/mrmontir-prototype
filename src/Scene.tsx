@@ -28,8 +28,17 @@ const { styles, roots } = data as unknown as {
   roots: Record<string, Layer>;
 };
 const px = (v: number[]) => v.map((x) => x + "px").join(" ");
-function render(node: Layer, index: number, values: Record<string, string>) {
+function render(
+  node: Layer,
+  index: number,
+  values: Record<string, string>,
+  textAt: Record<string, string>,
+  parentX = 0,
+  parentY = 0,
+) {
   const [x, y, w, h, i, list] = node;
+  const ax = parentX + x,
+    ay = parentY + y;
   const p = styles[i] as Paint;
   const style: CSSProperties = {
     position: "absolute",
@@ -86,7 +95,13 @@ function render(node: Layer, index: number, values: Record<string, string>) {
         : p.font + ", sans-serif";
     const [size, weight, line, tracking, align, vertical] = p.f;
     const lh = line || Math.round(size * 1.26);
+    const replacement =
+      ay === 254 && "otp" in textAt && /^\d$/.test(p.t || "")
+        ? (textAt.otp[Math.floor((ax - 20) / 58.5)] ?? "")
+        : textAt[ax + "," + ay];
+    if (replacement === "") return null;
     const content =
+      replacement ??
       values[p.t || ""] ??
       p.t?.replaceAll("Vario 125", values["Vario 125"] ?? "Vario 125");
     const single = h < lh * 1.6;
@@ -95,6 +110,7 @@ function render(node: Layer, index: number, values: Record<string, string>) {
         key={index}
         style={{
           ...style,
+          overflow: replacement !== undefined ? "hidden" : undefined,
           color: p.b || "#0e1424",
           fontSize: size,
           fontWeight: weight,
@@ -162,7 +178,7 @@ function render(node: Layer, index: number, values: Record<string, string>) {
           }}
         />
       )}
-      {kids?.map((child, j) => render(child, j, values))}
+      {kids?.map((child, j) => render(child, j, values, textAt, ax, ay))}
       {p.s && (
         <i
           style={{
@@ -183,10 +199,12 @@ export const Scene = memo(function Scene({
   width,
   offset = 0,
   values = {},
+  textAt = {},
 }: {
   id: string;
   width: number;
   offset?: number;
+  textAt?: Record<string, string>;
   values?: Record<string, string>;
 }) {
   const root = roots[id];
@@ -205,7 +223,7 @@ export const Scene = memo(function Scene({
           "scale(" + width / root[2] + ") translateY(" + -offset + "px)",
       }}
     >
-      {render(root, 0, values)}
+      {render(root, 0, values, textAt)}
     </div>
   );
 });

@@ -1,5 +1,6 @@
-import { useState } from "react";
 import fields from "./fields.json";
+import { drafts, key, otp, mileage, plate, phone, reason } from "./formState";
+import type { Box } from "./model";
 
 type Field = [
   string,
@@ -14,13 +15,26 @@ type Field = [
   number,
 ];
 const byScreen = fields as unknown as Record<string, Field[]>;
-const drafts = new Map<string, string>();
+
 export const clearDrafts = () => drafts.clear();
-const key = (id: string, label: string) =>
-  (id.match(/^[A-Z]\d+/)?.[0] || id) + "/" + label;
-const otp = /^A7[b-c]?$/;
-const plate = /^[A-Z]{1,2}\s?[1-9]\d{0,3}\s?[A-Z]{1,3}$/;
-const mileage = /^(A9a|B10a)/;
+const digits: Field[] = [["OTP", 20, 238, 342, 60, "", 0, 0, 342, 60]];
+export function editable(id: string): Field[] {
+  // A modal covers the fields of the underlying screen.
+  if (["A6a", "G3b", "G3c"].includes(id)) return [];
+  return otp.test(id)
+    ? digits
+    : (byScreen[id] || []).filter(([label]) => !label.startsWith("Tanggal"));
+}
+export function ownsHit(id: string, [left, top, width, height]: Box) {
+  return editable(id).some(
+    ([, x, y, w, h]) =>
+      left === x &&
+      width === w &&
+      top <= y &&
+      top + height >= y + h &&
+      height <= h + 48,
+  );
+}
 
 export function displayValues(id: string) {
   const out: Record<string, string> = {};
@@ -36,81 +50,51 @@ export function displayValues(id: string) {
       out[value] = total;
       out[value + " km"] = total + " km";
     }
+  const number = drafts.get("A6/Nomor WhatsApp");
+  if (otp.test(id) && number && phone.test(number))
+    out["Kode dikirim ke +62 812 3456 7821."] =
+      "Kode dikirim ke +62 " + number.replace(/^(62|0)/, "") + ".";
   return out;
 }
-export function routeInput(id: string, to: string) {
-  if (
-    otp.test(id) &&
-    to === "A8" &&
-    drafts.has("A7/OTP") &&
-    drafts.get("A7/OTP")?.length !== 6
-  )
-    return "A7b";
-  const p = drafts.get(key(id, "Plat nomor"));
-  if (p !== undefined && !plate.test(p)) {
-    if (to === "A8d") return "A8g";
-    if (to === "G1" && id === "F8") return "F8a";
+
+// Every text layer covered by an editable control has one owner.
+// Keep the original Figma border, surrounding labels, icons and units.
+export function fieldText(id: string, outgoing = false) {
+  const map: Record<string, string> = {};
+  for (const [label, x, y, , , hint, dx, dy] of editable(id)) {
+    const val = drafts.get(key(id, label));
+    if (label === "OTP") {
+      if (val !== undefined) map.otp = outgoing ? val : "";
+    } else map[x + dx + "," + (y + dy)] = outgoing ? (val ?? hint) : "";
   }
-  const email = drafts.get("E3/Email");
-  if (
-    id === "E3a" &&
-    to === "E3" &&
-    email !== undefined &&
-    !/^\S+@\S+\.\S+$/.test(email)
-  )
-    return "E3a2";
-  return to;
+  return map;
 }
 
 export function Fields({
   id,
   scale,
-  jump,
+  refresh,
+  submit,
 }: {
   id: string;
   scale: number;
-  jump: (to: string) => void;
+  refresh: () => void;
+  submit: () => void;
 }) {
-  const [, refresh] = useState(0);
-  const isOtp = otp.test(id);
-  const list: Field[] = isOtp
-    ? [["OTP", 20, 238, 342, 60, "", 0, 0, 342, 60]]
-    : byScreen[id] || [];
-  if (!list.length || id === "A6a") return null;
-  const get = (label: string) => drafts.get(key(id, label));
-  const km = mileage.test(id),
-    phone = /^A6[b-c]?$/.test(id),
-    shop = /^F1[b-c]?$/.test(id);
-  const next =
-    km && Number(get("Kilometer")) > 0 && !id.endsWith("3")
-      ? id.replace(/2$/, "") + "3"
-      : phone && (get("Nomor WhatsApp") || "").length >= 9 && id !== "A6c"
-        ? "A6c"
-        : shop && id !== "F1c" && get("Alamat")?.trim()
-          ? "F1c"
-          : id === "A8g" && plate.test(get("Plat nomor") || "")
-            ? "A8g2"
-            : id === "F8a" && plate.test(get("Plat nomor") || "")
-              ? "F8"
-              : id === "E3a2" && /^\S+@\S+\.\S+$/.test(get("Email") || "")
-                ? "E3a"
-                : id === "G3d" && get("Alasan untuk pelanggan (wajib)")?.trim()
-                  ? "G3e"
-                  : null;
-  const proceed = () => {
-    if (next)
-      jump(km ? (id.startsWith("B") ? "B1" : "A10") : phone ? "A7" : next);
-    else if (isOtp && get("OTP")?.length === 6) jump("A8");
-  };
+  const list = editable(id);
+  const isOtp = otp.test(id),
+    km = mileage.test(id);
+  if (!list.length) return null;
   return (
     <div
       className="fields"
       style={{ transform: "scale(" + scale + ")" }}
       onClick={(e) => e.stopPropagation()}
     >
-      {list.map(([label, x, y, w, h, hint, dx, dy, tw, th]) => {
-        if (label.startsWith("Tanggal")) return null;
-        const val = get(label);
+      {list.map(([label, x, y, w, h, hint, dx, , tw, th]) => {
+        const val = drafts.get(key(id, label));
+        const example = /^(Contoh:|Ketik angka|\+62  xxx)/.test(hint);
+        const value = val ?? (example ? "" : hint);
         const choices =
           label === "Model"
             ? ["Vario 125", "Vario 160", "BeAT"]
@@ -130,23 +114,28 @@ export function Fields({
               .replace(/[^A-Z0-9 ]/g, "")
               .slice(0, 11);
           drafts.set(key(id, label), text);
-          refresh((v) => v + 1);
+
+          refresh();
         }
-        const style = {
-          left: x + dx - 3,
-          top: y + dy,
-          width: tw + 4,
-          height: th,
-          fontSize: km ? 20 : isOtp ? 22 : 14,
+        const multiline = (th > 20 && !km && !isOtp) || label === reason;
+        const control = {
+          "aria-label": label,
+          value,
+          style: {
+            left: x + 2,
+            top: y + 2,
+            width: w - 4,
+            height: h - 4,
+            paddingLeft: dx - 2,
+            paddingRight: Math.max(10, w - dx - tw - 2),
+            fontSize: km ? 20 : 14,
+          },
         };
         if (choices)
           return (
             <select
               key={label}
-              aria-label={label}
-              style={{ ...style, width: w - dx + 2, height: h - 4, top: y + 2 }}
-              className={val === undefined ? "untouched" : ""}
-              value={val ?? hint}
+              {...control}
               onChange={(e) => change(e.target.value)}
             >
               {[...new Set([hint, ...choices])].map((t) => (
@@ -154,13 +143,46 @@ export function Fields({
               ))}
             </select>
           );
+        if (multiline)
+          return (
+            <textarea
+              key={label}
+              {...control}
+              onChange={(e) => change(e.target.value)}
+            />
+          );
+        if (isOtp)
+          return (
+            <div
+              key={label}
+              className="code-input"
+              style={{ left: x, top: y, width: w, height: h }}
+            >
+              {Array.from({ length: 6 }, (_, i) => (
+                <span aria-hidden key={i}>
+                  {val?.[i]}
+                </span>
+              ))}
+              <input
+                aria-label={label}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                value={value}
+                onChange={(e) => change(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submit();
+                }}
+              />
+            </div>
+          );
         return (
           <input
             key={label}
-            aria-label={label}
+            {...control}
             autoComplete="off"
+            placeholder={example ? hint : undefined}
             inputMode={
-              km || isOtp
+              km
                 ? "numeric"
                 : label === "Nomor WhatsApp"
                   ? "tel"
@@ -168,37 +190,13 @@ export function Fields({
                     ? "email"
                     : "text"
             }
-            style={style}
-            className={
-              (val === undefined ? "untouched " : "") + (isOtp ? "digits" : "")
-            }
-            value={val ?? ""}
             onKeyDown={(e) => {
-              if (e.key === "Enter") proceed();
+              if (e.key === "Enter") submit();
             }}
             onChange={(e) => change(e.target.value)}
           />
         );
       })}
-      {next && (
-        <button
-          className="field-next"
-          style={{ top: phone ? 350 : 758 }}
-          onClick={proceed}
-        >
-          {phone
-            ? "Kirim kode OTP"
-            : km
-              ? "Simpan angka km"
-              : id === "E3a2"
-                ? "Simpan perubahan"
-                : id === "F8a"
-                  ? "Terima motor"
-                  : id === "G3d"
-                    ? "Kirim untuk persetujuan"
-                    : "Lanjut"}
-        </button>
-      )}
     </div>
   );
 }

@@ -26,11 +26,11 @@ Daftar langkah di luar aplikasi berfungsi sebagai pintasan. Tombol aplikasi meng
 
 ## Jalur yang bisa diuji
 
-- Masukkan nomor WhatsApp di A6 lalu ketik enam angka di A7.
+- Masukkan nomor WhatsApp contoh seperti 081234567890 di A6. Ketuk Kirim kode OTP lalu ketik enam angka di A7.
 - Di A8, pilih model dan tahun lalu ketik plat seperti B 4521 KXY. Coba plat tidak lengkap untuk membuka A8g.
 - Masukkan kilometer di B10a dan simpan untuk kembali ke B1. Dari A9a, penyimpanan membawa pengguna ke A10.
 - Buka C8b dan pilih perpanjangan sebelum sesi habis, atau tunggu hingga C8c untuk mencoba perpanjangan setelah sesi berakhir.
-- Di F1, ketuk alamat sampai data benar, lalu lanjutkan ke pin lokasi. Buka G3d untuk mencoba pengisian alasan estimasi tinggi.
+- Di F1, isi alamat beserta nomor bangunan, lalu lanjutkan ke pin lokasi. Buka G3d untuk mencoba pengisian alasan estimasi tinggi.
 - E3g hanya memiliki tombol Batal sesuai Figma. Gunakan pemilih peran untuk membuka F3. G7g membawa pengguna kembali ke B1.
 
 ## Struktur
