@@ -76,6 +76,8 @@ test("Koneksi kedua peran dan cabang validasi", () => {
     "D1f D1",
     "C8 C8b C8c C8d C8e",
     "C8b C8b2 C8e",
+    "A8 A8g A8g2 A8d",
+    "B1 B10 B10a B10a2 B10a3 B1",
     "A9 A9a A9a2 A9a3 A10",
     "B2 E1b",
     "G3 G3d G3e G4",
@@ -97,8 +99,8 @@ test("Aset splash hidup tersedia", () => {
 });
 
 test("Daftar layar aktif dan waktu transisi Figma", () => {
-  assert.equal(Object.keys(screens).length, 249);
-  assert.equal(new Set(Object.values(screens).map((s) => s.img)).size, 249);
+  assert.equal(Object.keys(screens).length, 251);
+  assert.equal(new Set(Object.values(screens).map((s) => s.img)).size, 251);
   assert.ok(
     Object.keys(screens).every(
       (k) => !k.startsWith("S") && !k.endsWith(".arsip"),
@@ -131,6 +133,40 @@ test("Daftar layar aktif dan waktu transisi Figma", () => {
     assert.equal(
       read("public/splash/" + name + ".webp").toString("ascii", 8, 12),
       "WEBP",
+    );
+  }
+});
+
+test("Kedua pintu koreksi km dari Beranda memakai jalur yang sama", () => {
+  assert.equal(actions(screens.B10).filter((a) => a.to === "B10a").length, 2);
+  assert.equal(actions(screens.B10a2).find((a) => a.to === "B10a3").wait, 800);
+  assert.equal(screens["A1.01"].img, "2238-7497");
+});
+
+test("Timer servis dan pembayaran mengikuti jenis transaksi", () => {
+  const targets = {
+    C7b: null,
+    C7c: "C7g",
+    C7d: "C7g",
+    C7e: null,
+    C7f: "C7g",
+    D6a: "D6b",
+    D5g: "D5h",
+    D5h: "D6",
+    D6d: null,
+    D6e: null,
+    D3d: "D4f",
+    D3d2: "D4f2",
+    D3d3: "D4f3",
+    D3d4: "D4f4",
+    D3d5: "D4f5",
+  };
+  for (const [id, to] of Object.entries(targets)) {
+    const timers = actions(screens[id]).filter((a) => a.wait !== undefined);
+    assert.deepEqual(
+      timers.map((a) => [a.to, a.wait]),
+      to ? [[to, id.startsWith("D5") ? 4000 : 5000]] : [],
+      id,
     );
   }
 });

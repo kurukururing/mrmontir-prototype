@@ -85,8 +85,8 @@ export const routes = [
     "motor",
     "Onboarding & masuk",
     KeyRound,
-    "A1.01 A2 A5 A6 A6b A6c A7 A7b A7c A8 A9 A10 A11 B1a B1",
-    "Splash screen|Pengenalan|Pilih peran|Masuk|Nomor belum lengkap|Nomor sudah benar|Verifikasi OTP|Kode belum cocok|Kode cocok|Tambah motor|Foto speedometer|Riwayat servis|Izin lokasi|Memuat beranda|Beranda",
+    "A1.01 A2 A5 A6 A6b A6c A7 A7b A7c A8 A8g A8g2 A9 A10 A11 B1a B1",
+    "Splash screen|Pengenalan|Pilih peran|Masuk|Nomor belum lengkap|Nomor sudah benar|Verifikasi OTP|Kode belum cocok|Kode cocok|Tambah motor|Periksa plat|Plat sudah benar|Foto speedometer|Riwayat servis|Izin lokasi|Memuat beranda|Beranda",
   ),
   scenario(
     "motor",
@@ -197,8 +197,8 @@ export const routes = [
     "motor",
     "Kondisi khusus",
     TrafficCone,
-    "B1a D1f E1b D2d B10b C8a B1b D7a",
-    "Memuat|Offline|Riwayat kosong|Belum dijawab|Validasi km|Montir belum membalas|Servis berjalan|Ulasan terkirim",
+    "B1a D1f E1b D2d C8a B1b D7a",
+    "Memuat|Offline|Riwayat kosong|Belum dijawab|Montir belum membalas|Servis berjalan|Ulasan terkirim",
   ),
   scenario(
     "bengkel",
@@ -291,6 +291,13 @@ export const routes = [
     "D6b E1 E2 E2a E2b",
     "Pembayaran berhasil|Paspor motor|Detail servis|Klaim garansi|Klaim terkirim",
   ),
+  scenario(
+    "motor",
+    "Update km",
+    ScanLine,
+    "B10 B10a B10a2 B10a3 B1",
+    "Foto speedometer|Koreksi angka|Sedang mengetik|Simpan angka km|Beranda",
+  ),
 ];
 export const chapters = [
   0, 1, 2, 10, 14, 24, 15, 6, 23, 22, 16, 26, 1, 27, 10, 28, 29,
@@ -305,6 +312,7 @@ export const exceptions = new Set(
       "A7b",
       "A7c",
       "A8g",
+      "A8g2",
       "A8h",
       "E3a2",
       "F1b",
@@ -355,7 +363,7 @@ export const titles = [
   "Riwayat servis",
 ];
 export const featured: Record<Mode, number[]> = {
-  motor: [0, 1, 2, 3, 4, 5, 6, 25, 22, 16],
+  motor: [0, 1, 2, 3, 4, 5, 6, 30, 25, 22, 16],
   bengkel: [7, 8, 9, 10, 11, 12, 13, 17],
 };
 export const classify = (id: string): Mode =>
