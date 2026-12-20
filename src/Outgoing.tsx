@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Scene } from "./Scene";
 import { Splash, stageOf } from "./Splash";
-import { displayValues } from "./Fields";
+import { formFrame } from "./formState";
+import { displayValues, fieldText } from "./Fields";
 import { screens, isIntro } from "./model";
 const noop = () => {};
 export function Outgoing({
@@ -45,7 +46,13 @@ export function Outgoing({
           onSettled={noop}
         />
       ) : (
-        <Scene id={src} width={width} offset={offset} values={values} />
+        <Scene
+          id={formFrame(src)}
+          textAt={fieldText(formFrame(src), true)}
+          width={width}
+          offset={offset}
+          values={values}
+        />
       )}
       {bar > 0 && (
         <div

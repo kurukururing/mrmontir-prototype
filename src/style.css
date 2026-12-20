@@ -633,7 +633,7 @@ p {
   isolation: isolate;
 }
 .canvas {
-  min-height: 100%;
+  min-height: 0;
 }
 .nav-slice {
   position: absolute;
@@ -1493,44 +1493,55 @@ kbd {
   position: absolute;
   pointer-events: auto;
 }
-.fields input,
-.fields select {
+.fields :is(input, textarea, select) {
   appearance: none;
   border: none;
-  color: #0e1424;
-  background: white;
-  padding: 0 3px;
-  font-family: inherit;
-  line-height: normal;
-  border-radius: 4px;
-}
-.fields .untouched:not(:focus) {
   background: transparent;
-  color: transparent;
-}
-.fields select option {
   color: #0e1424;
+  font: inherit;
+  line-height: 20px;
+  border-radius: 14px;
+  user-select: text;
+  -webkit-user-select: text;
+  padding-block: 0;
+  min-width: 0;
+}
+.fields textarea {
+  resize: none;
+  padding-block: 4px;
+  scrollbar-width: none;
+}
+.fields input::placeholder {
+  color: #828994;
+  opacity: 1;
 }
 .fields select {
   cursor: pointer;
-  background: linear-gradient(to right, white calc(100% - 40px), transparent 0);
 }
-.fields .digits {
-  padding-left: 18px;
-  letter-spacing: 44px;
+.fields select option {
+  color: #0e1424;
+  background: white;
+}
+.fields :is(input, select, textarea):focus-visible {
+  outline: 1.5px solid #315bea;
+  outline-offset: 0;
+}
+.fields .code-input {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  font-size: 22px;
   font-weight: 700;
-  background: repeating-linear-gradient(
-    to right,
-    white 0 48px,
-    transparent 48px 59px
-  );
+  color: #0e1424;
 }
-.fields .field-next {
-  left: 20px;
-  width: 350px;
-  height: 52px;
-  border-radius: 26px;
-  background: #2f5bea;
-  color: white;
-  font-size: 15px;
+.fields .code-input input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: transparent;
+  caret-color: transparent;
+  cursor: text;
 }

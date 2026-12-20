@@ -8,7 +8,8 @@ import {
 import { screens, variants, screenTitle, isIntro } from "./model";
 import type { Box, Zone, Command } from "./model";
 import { Scene } from "./Scene";
-import { Fields, displayValues, routeInput } from "./Fields";
+import { Fields, displayValues, fieldText, ownsHit } from "./Fields";
+import { formFrame } from "./formState";
 import { Splash, stageOf } from "./Splash";
 
 type Props = {
@@ -55,7 +56,9 @@ export function Player({
   remember,
   transition,
 }: Props) {
-  const s = screens[id];
+  const [, refresh] = useState(0);
+  const frame = formFrame(id);
+  const s = screens[frame];
   const values = displayValues(id);
   const view = useRef<HTMLDivElement>(null);
   const [patches, setPatches] = useState<Record<string, Patch>>({});
@@ -78,7 +81,7 @@ export function Player({
       const target = cmds.find((a) => a.to || a.url || a.back);
       for (const a of cmds) if (a.set) vars.set(a.set, !!a.value);
       if (target?.to) {
-        jump(routeInput(id, target.to), target.ms);
+        jump(target.to, target.ms);
         return;
       }
       if (target?.back) {
@@ -176,6 +179,8 @@ export function Player({
     return () => clearTimeout(t);
   }, [flash]);
   function zone(z: Zone, h: number, offset = 0, w = 390, group?: string) {
+    if (!group && ownsHit(frame, z.b)) return null;
+    if (!group && frame === "A7" && z.a.some((a) => a.to === "A8")) return null;
     const tap = z.a.filter((a) => a.wait === undefined && !a.drag);
     const drag = z.a.filter((a) => a.drag);
     if (!tap.length && !drag.length) return null;
@@ -253,6 +258,7 @@ export function Player({
         (ready ? " ready" : "")
       }
       data-screen={id}
+      data-frame={frame}
       data-view={serial}
 
       onClick={() => {
@@ -283,9 +289,31 @@ export function Player({
               onSettled={setSettled}
             />
           ) : (
-            <Scene id={id} width={size} values={values} />
+            <Scene
+              id={frame}
+              width={size}
+              values={values}
+              textAt={fieldText(frame)}
+            />
           )}
-          {!intro && <Fields id={id} scale={size / 390} jump={jump} />}
+          {!intro && (
+            <Fields
+              id={frame}
+              scale={size / 390}
+              refresh={() => refresh((v) => v + 1)}
+              submit={() => {
+                const action = s.zones.find(
+                  (z) =>
+                    z.b[2] === 350 &&
+                    z.b[3] === 52 &&
+                    z.a.some((a) => a.to) &&
+                    (z.b[1] >= 750 ||
+                      (frame === "A6c" && z.a.some((a) => a.to === "A7"))),
+                );
+                if (action && frame !== "A7") trigger(action, action.a);
+              }}
+            />
+          )}
           {ready &&
             s.zones.filter((z) => z.b[1] < bodyH).map((z) => zone(z, bodyH))}
           {Object.entries(patches).map(([key, p]) => layer(p, key))}
@@ -293,7 +321,7 @@ export function Player({
       </div>
       {nav > 0 && (
         <div className="nav-slice" style={{ height: navH }}>
-          <Scene id={id} width={size} offset={nav} values={values} />
+          <Scene id={frame} width={size} offset={nav} values={values} />
           {s.zones
             .filter((z) => z.b[1] >= nav)
             .map((z) => zone(z, s.height - nav, nav))}
