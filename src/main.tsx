@@ -1,3 +1,5 @@
+import { Outgoing } from "./Outgoing";
+import { clearDrafts } from "./Fields";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -146,8 +148,8 @@ function App() {
     setBackdrop(
       time && !isIntro(next)
         ? {
-            src: asset(source.img),
-            offset: y.current / source.height,
+            src: id,
+            offset: y.current,
             bar:
               source.nav && source.height > 844
                 ? source.height - source.nav
@@ -198,6 +200,7 @@ function App() {
     show(next, m === "motor" ? 2 : 8);
   }
   function restart() {
+    clearDrafts();
     stack.current = [];
     show(opening, 0, 0, false);
   }
@@ -231,6 +234,7 @@ function App() {
         e.metaKey ||
         e.altKey ||
         e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
         e.repeat
       )
         return;
@@ -433,30 +437,12 @@ function App() {
                 transition={page.transition}
               />
               {backdrop && (
-                <div
-                  key={page.serial + "cover"}
-                  className="old"
-                  aria-hidden="true"
-                  onAnimationEnd={() => setBackdrop(null)}
-                  style={{ animationDuration: duration + "ms" }}
-                >
-                  <img
-                    src={backdrop.src}
-                    alt=""
-                    style={{
-                      transform: "translateY(" + -100 * backdrop.offset + "%)",
-                    }}
-                  />
-                  {backdrop.bar > 0 && (
-                    <div
-                      className="outgoing-nav"
-                      style={{
-                        aspectRatio: "390 / " + backdrop.bar,
-                        backgroundImage: "url(" + backdrop.src + ")",
-                      }}
-                    />
-                  )}
-                </div>
+                <Outgoing
+                  key={page.serial}
+                  {...backdrop}
+                  duration={duration}
+                  done={() => setBackdrop(null)}
+                />
               )}
             </div>
           </div>
